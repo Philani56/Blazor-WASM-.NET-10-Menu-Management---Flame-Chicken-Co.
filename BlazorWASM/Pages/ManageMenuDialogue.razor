@@ -1,0 +1,88 @@
+﻿@using BlazorWASM.Models
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject HttpClient httpClient
+
+<EditForm Model="@Menu" OnSubmit="Submit">
+    <div class="mb-3">
+        <label class="form-label">Name</label>
+        <InputText @bind-Value="@Menu.Name" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label for="descriptionInput" class="form-label">Description</label>
+        <InputTextArea @bind-Value="@Menu.Description" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Price</label>
+        <InputNumber @bind-Value="@Menu.Price" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Category</label>
+        <InputText @bind-Value="@Menu.Category" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <RadzenButton Text="Submit"
+                      ButtonStyle="ButtonStyle.Primary"
+                      ButtonType="ButtonType.Submit" />
+
+        <RadzenButton Text="Cancel"
+                      Click="() => DialogService.CloseSide()"
+                      ButtonStyle="ButtonStyle.Danger"
+                      ButtonType="ButtonType.Button" />
+    </div>
+</EditForm>
+
+@code{
+    public Menu Menu { get; set; } = new();
+
+    [Parameter] public int? Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id.HasValue)
+        {
+            var result = await httpClient.GetFromJsonAsync<Menu>("api/menu/" + Id);
+            if (result != null) Menu = result;
+
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Failed", "Failed finding menu by id " + Id);
+            }
+            
+
+        }
+    }
+
+
+    private async Task Submit()
+    {
+        if (Id.HasValue)
+        {
+            var result = await httpClient.PutAsJsonAsync("api/menu", Menu);
+            if (result.IsSuccessStatusCode)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Success", "Menu updated successfully");
+                DialogService.CloseSide(true);
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Failed", "Failed updating menu");
+            }
+        } else {
+            var result = await httpClient.PostAsJsonAsync("api/menu", Menu);
+            if (result.IsSuccessStatusCode)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Success", "Menu created successfully");
+                DialogService.CloseSide(true);
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Failed", "Failed creating menu");
+            }
+        }
+    }
+}

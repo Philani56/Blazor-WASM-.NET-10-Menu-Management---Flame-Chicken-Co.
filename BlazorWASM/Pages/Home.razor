@@ -1,0 +1,285 @@
+﻿@page "/"
+
+@using BlazorWASM.Models
+@using Radzen
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject HttpClient httpClient
+
+<PageTitle>Home</PageTitle>
+
+<div class="dashboard-header">
+    <div>
+        <h1 class="main-title">🔥 Flame Chicken Co.</h1>
+        <p class="subtitle">Blazor WASM + .NET 10 Menu Management</p>
+    </div>
+
+    <RadzenButton
+        Click="Create"
+        Icon="add_circle"
+        Text="Create New Menu"
+        ButtonStyle="ButtonStyle.Primary"
+        Size="ButtonSize.Large"
+        class="create-btn" />
+</div>
+
+<RadzenCard class="mt-4 shadow-lg rounded-4">
+    
+    <div class="d-flex justify-content-between align-items-center p-3">
+        <h4 class="m-0 fw-bold">Menu Items</h4>
+
+        <RadzenTextBox Placeholder="Search menu..."
+                       Style="width: 250px"
+                       @bind-Value="searchText"
+                       Change="@OnSearch" />
+    </div>
+
+    <RadzenDataGrid Data="@filteredMenus"
+                    TItem="Menu"
+                    AllowPaging="true"
+                    AllowSorting="true"
+                    AllowFiltering="true"
+                    FilterMode="FilterMode.Advanced"
+                    AllowColumnResize="true"
+                    AllowAlternatingRows="true"
+                    AllowColumnPicking="true"
+                    PageSize="5"
+                    PagerHorizontalAlign="HorizontalAlign.Center"
+                    ShowPagingSummary="true"
+                    Responsive="true"
+                    GridLines="DataGridGridLines.Horizontal"
+                    Density="Density.Default"
+                    class="advanced-grid">
+
+        <Columns>
+
+            <RadzenDataGridColumn TItem="Menu" Property="Name" Title="Menu Name" Width="220px">
+                <Template Context="menu">
+                    <div>
+                        <div class="fw-bold">@menu.Name</div>
+                        <small class="text-muted">Flame Chicken Co.</small>
+                    </div>
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Menu"
+                                  Property="Description"
+                                  Title="Description"
+                                  Width="300px">
+                <Template Context="menu">
+                    <div class="description-text">
+                        @menu.Description
+                    </div>
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Menu"
+                                  Property="Price"
+                                  Title="Price"
+                                  Width="140px"
+                                  TextAlign="TextAlign.Center">
+
+                <Template Context="menu">
+                    <span class="price-badge">
+                        R @menu.Price.ToString("0.00")
+                    </span>
+                </Template>
+
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Menu"
+                                  Property="Category"
+                                  Title="Category"
+                                  Width="180px">
+
+                <Template Context="menu">
+                    <RadzenBadge Text="@menu.Category"
+                                 Shade="Shade.Light"
+                                 Variant="Variant.Flat"
+                                 class="category-badge" />
+                </Template>
+
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Menu"
+                                  Title="Actions"
+                                  Width="180px"
+                                  Sortable="false"
+                                  Filterable="false"
+                                  TextAlign="TextAlign.Center">
+
+                <Template Context="menu">
+
+                    <RadzenButton Icon="edit"
+                                  Click="@(args => Update(menu.Id))"
+                                  Size="ButtonSize.Small"
+                                  ButtonStyle="ButtonStyle.Warning"
+                                  Variant="Variant.Flat"
+                                  class="me-2" />
+
+                    <RadzenButton Icon="delete"
+                                  Click="@(args => Delete(menu.Id))"
+                                  Size="ButtonSize.Small"
+                                  ButtonStyle="ButtonStyle.Danger"
+                                  Variant="Variant.Flat" />
+
+                </Template>
+
+            </RadzenDataGridColumn>
+
+        </Columns>
+
+    </RadzenDataGrid>
+
+</RadzenCard>
+
+@code {
+
+    private List<Menu>? Menus = new();
+    private List<Menu>? filteredMenus = new();
+    private string searchText = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadMenus();
+    }
+
+    private async Task LoadMenus()
+    {
+        Menus = await httpClient.GetFromJsonAsync<List<Menu>>("api/menu");
+        filteredMenus = Menus;
+    }
+
+    private void OnSearch(object value)
+    {
+        searchText = value?.ToString() ?? "";
+
+        filteredMenus = Menus?
+            .Where(x =>
+                x.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                x.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                x.Category.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private async Task Create()
+    {
+        var result = await DialogService.OpenSideAsync<ManageMenuDialogue>
+        (
+            "Create Menu",
+            options: new SideDialogOptions
+            {
+                Position = DialogPosition.Right,
+                Width = "500px",
+                ShowMask = true,
+                CloseDialogOnOverlayClick = false
+            }
+        );
+
+        if (result == true)
+            await LoadMenus();
+    }
+
+    private async Task Update(int Id)
+    {
+        var result = await DialogService.OpenSideAsync<ManageMenuDialogue>
+        (
+            "Update Menu",
+            parameters: new Dictionary<string, object>() { { "Id", Id } },
+            options: new SideDialogOptions { Position = DialogPosition.Right }
+
+        );
+
+        if (result == true) await LoadMenus();
+    }
+
+    private async Task Delete(int Id)
+    {
+        var isConfirmed = await DialogService.Confirm("Are you sure want to delete this menu?",
+                                "Warning", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
+
+        if (isConfirmed == null || isConfirmed == false) return;
+
+        var result = await httpClient.DeleteAsync("api/menu/" + Id);
+        if (result.IsSuccessStatusCode)
+        {
+            NotificationService.Notify(NotificationSeverity.Success, "Success", "Menu deleted successfully");
+            await LoadMenus();
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Failed", "Failed deleting menu");
+        }
+    }
+}
+
+<style>
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 20px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .main-title {
+        font-size: 2.3rem;
+        font-weight: 800;
+        color: #111827;
+        margin: 0;
+    }
+
+    .subtitle {
+        color: #6b7280;
+        margin-top: 5px;
+        font-size: 0.95rem;
+    }
+
+    .create-btn {
+        border-radius: 14px !important;
+        padding: 12px 20px !important;
+        font-weight: 600;
+    }
+
+    .advanced-grid {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .menu-avatar {
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #ff512f, #dd2476);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 20px;
+    }
+
+    .price-badge {
+        background: linear-gradient(135deg, #16a34a, #22c55e);
+        color: white;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+
+    .category-badge {
+        border-radius: 999px !important;
+        padding: 8px 14px !important;
+        font-weight: 600 !important;
+    }
+
+    .description-text {
+        color: #4b5563;
+        font-size: 0.92rem;
+        line-height: 1.5;
+    }
+
+</style>

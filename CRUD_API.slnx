@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="BlazorWASM/BlazorWASM.csproj" />
+  <Project Path="CRUD_API/CRUD_API.csproj" />
+</Solution>

@@ -1,0 +1,51 @@
+@CRUD_API_HostAddress = http://localhost:5116
+
+### GET ALL
+
+GET {{CRUD_API_HostAddress}}/api/menu
+Accept: application/json
+
+### GET BY ID
+
+GET {{CRUD_API_HostAddress}}/api/menu/1
+Accept: application/json
+
+
+### CREATE
+
+POST {{CRUD_API_HostAddress}}/api/menu
+Accept: application/json
+Content-Type: application/json
+{
+    "id": "5",
+    "name": "Shisa Nyama Deluxe",
+    "description": "Grilled beef steak served with pap, chakalaka, and spicy wings",
+    "price": 149.99,
+    "category": "Kasi Flavour"
+}
+
+
+### UPDATE
+
+PUT {{CRUD_API_HostAddress}}/api/menu
+Accept: application/json
+Content-Type: application/json
+{
+    "id": "5",
+    "name": "Shisa Nyama Deluxe",
+    "description": "Grilled beef steak served with pap, chakalaka, and spicy wings",
+    "price": 169.99,
+    "category": "Kasi Flavour"
+}
+
+### DELETE
+
+DELETE {{CRUD_API_HostAddress}}/api/menu/3
+Accept: application/json
+
+
+
+
+
+
+
